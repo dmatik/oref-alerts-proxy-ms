@@ -5,7 +5,7 @@ on:
     inputs:
       bump:
         description: 'Semver part to bump'
-        required: false
+        required: true
         default: 'patch'
         type: choice
         options:
@@ -16,16 +16,21 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
 
   ci:
     name: CI
     uses: ./.github/workflows/ci.yml
 
-  bump:
-    name: Bump Version
+  release:
+    name: Bump Version & GitHub Release
+    needs: ci
     runs-on: ubuntu-latest
-    needs: [ci]
+    timeout-minutes: 10
     permissions:
       contents: write
     outputs:
@@ -36,6 +41,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
 
       - name: Set up JDK
         uses: actions/setup-java@v6
@@ -97,15 +103,27 @@ jobs:
           git push origin HEAD:${{ github.event.repository.default_branch }}
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
+      - name: Create Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.calc.outputs.semver }}
+          name: ${{ steps.calc.outputs.semver }}
+          target_commitish: ${{ steps.commit.outputs.sha }}
+          draft: false
+          generate_release_notes: true
+
   docker:
+    name: Build & Push Docker Image
+    needs: release
     runs-on: ubuntu-latest
-    name: Publish to Docker
-    needs: [ci, bump]
+    timeout-minutes: 25
+    permissions:
+      contents: read
     steps:
-      - name: checkout repo
+      - name: Checkout release tag
         uses: actions/checkout@v7
         with:
-          ref: ${{ needs.bump.outputs.sha }}
+          ref: ${{ needs.release.outputs.semver }}
 
       - name: Set up JDK
         uses: actions/setup-java@v6
@@ -131,7 +149,7 @@ jobs:
 
       - name: Get current date
         id: getDate
-        run: echo "date=$(date +'%Y-%m-%d')" >> $GITHUB_OUTPUT
+        run: echo "date=$(date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
 
       - name: Build and push
         uses: docker/build-push-action@v7
@@ -141,26 +159,9 @@ jobs:
           push: true
           platforms: linux/amd64,linux/arm64
           tags: |
-            dmatik/oref-alerts:${{ needs.bump.outputs.semver }}
+            dmatik/oref-alerts:${{ needs.release.outputs.semver }}
             dmatik/oref-alerts:latest
           build-args: |
-            VCS_REF=${{ needs.bump.outputs.sha }}
+            VCS_REF=${{ needs.release.outputs.sha }}
             BUILD_DATE=${{ steps.getDate.outputs.date }}
-            VERSION=${{ needs.bump.outputs.semver }}
-
-  tag:
-    name: Create Tag
-    runs-on: ubuntu-latest
-    needs: [bump, docker]
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout bumped commit
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.bump.outputs.sha }}
-
-      - name: Create and push tag
-        run: |
-          git tag "${{ needs.bump.outputs.semver }}"
-          git push origin "${{ needs.bump.outputs.semver }}"
+            VERSION=${{ needs.release.outputs.semver }}
