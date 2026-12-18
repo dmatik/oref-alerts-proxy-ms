@@ -1,7 +1,14 @@
-name: Build
+name: CI
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
 
@@ -33,5 +40,5 @@ jobs:
           distribution: 'temurin'
           java-version: 25
           cache: 'maven'
-      - name: Maven Package
+      - name: Maven Test
         run: mvn -B clean test

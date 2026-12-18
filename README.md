@@ -1,8 +1,7 @@
 # oref-alerts-proxy-ms
 
 [![build]][3] [![last-commit]][2] <br>
-[![docker-version]][1] [![docker-pulls]][1] [![image-size]][1] <br>
-[![quality-gate]][4] [![coverage]][4] [![bugs]][4] [![vulnerabilities]][4]
+[![docker-version]][1] [![docker-pulls]][1] [![image-size]][1]
 
 Java Spring Boot MS to retrieve Israeli [Pikud Ha-Oref](https://www.oref.org.il/) so called "Red Color" alerts. <br/>
 The project deployed on Docker Hub as [dmatik/oref-alerts](https://hub.docker.com/r/dmatik/oref-alerts).
@@ -146,7 +145,7 @@ binary_sensor:
 <!-- Real Links -->
 [1]: https://hub.docker.com/r/dmatik/oref-alerts
 [2]: https://github.com/dmatik/oref-alerts-proxy-ms
-[3]: https://github.com/dmatik/oref-alerts-proxy-ms/actions/workflows/build.yml
+[3]: https://github.com/dmatik/oref-alerts-proxy-ms/actions/workflows/ci.yml
 [4]: https://sonarcloud.io/dashboard?id=dmatik_oref-alerts-proxy-ms
 <!-- Badges Links -->
 [maintenance]: https://img.shields.io/maintenance/yes/2021
@@ -154,7 +153,7 @@ binary_sensor:
 [docker-pulls]: https://img.shields.io/docker/pulls/dmatik/oref-alerts?logo=docker
 [docker-version]: https://img.shields.io/docker/v/dmatik/oref-alerts?sort=semver&logo=docker
 [image-size]: https://img.shields.io/docker/image-size/dmatik/oref-alerts/latest?logo=docker
-[build]: https://github.com/dmatik/oref-alerts-proxy-ms/actions/workflows/build.yml/badge.svg
+[build]: https://github.com/dmatik/oref-alerts-proxy-ms/actions/workflows/ci.yml/badge.svg
 [quality-gate]: https://sonarcloud.io/api/project_badges/measure?project=dmatik_oref-alerts-proxy-ms&metric=alert_status
 [coverage]: https://sonarcloud.io/api/project_badges/measure?project=dmatik_oref-alerts-proxy-ms&metric=coverage
 [bugs]: https://sonarcloud.io/api/project_badges/measure?project=dmatik_oref-alerts-proxy-ms&metric=bugs
