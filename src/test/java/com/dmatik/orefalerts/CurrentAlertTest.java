@@ -27,6 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
@@ -83,6 +84,9 @@ public class CurrentAlertTest {
         mockServer.expect(ExpectedCount.once(),
                 requestTo(url))
                 .andExpect(method(HttpMethod.GET))
+                .andExpect(header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"))
+                .andExpect(header("referer", "https://www.oref.org.il/heb/alerts-history"))
+                .andExpect(header("X-Requested-With", "XMLHttpRequest"))
                 .andRespond(withStatus(HttpStatus.OK)
                         .contentType(MediaType.APPLICATION_JSON)
                         .body(currMock)
@@ -186,7 +190,7 @@ public class CurrentAlertTest {
 
         // Executing and asserting
         CurrentAlertResponse currentAlertResponse = orefAlertsService.getCurrentAlert();
-        //this.mockServer.verify();
+        this.mockServer.verify();
         Assertions.assertEquals(currResponseExpected, currentAlertResponse);
     }
 
@@ -227,7 +231,67 @@ public class CurrentAlertTest {
 
         // Executing and asserting
         CurrentAlertResponse currentAlertResponse = orefAlertsController.getCurrentAlert();
-        //mockServer.verify();
+        mockServer.verify();
         Assertions.assertEquals(currResponseExpected, currentAlertResponse);
+    }
+
+    @Test
+    public void currentAlert_wrongJsonStructure() throws URISyntaxException {
+        String url = "https://www.oref.org.il/warningMessages/alert/Alerts.json";
+        CurrentAlertResponse expected = new CurrentAlertResponse(false, new CurrentAlert("", "", "", null, ""));
+
+        mockServer.expect(ExpectedCount.once(), requestTo(url))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withStatus(HttpStatus.OK)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"unexpected\":\"structure\"}"));
+
+        CurrentAlertResponse actual = orefAlertsService.getCurrentAlert();
+        mockServer.verify();
+        Assertions.assertEquals(expected, actual);
+    }
+
+    @Test
+    public void currentAlert_malformedJson() throws URISyntaxException {
+        String url = "https://www.oref.org.il/warningMessages/alert/Alerts.json";
+        CurrentAlertResponse expected = new CurrentAlertResponse(false, new CurrentAlert("", "", "", null, ""));
+
+        mockServer.expect(ExpectedCount.once(), requestTo(url))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withStatus(HttpStatus.OK)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{malformed json"));
+
+        CurrentAlertResponse actual = orefAlertsService.getCurrentAlert();
+        mockServer.verify();
+        Assertions.assertEquals(expected, actual);
+    }
+
+    @Test
+    public void currentAlert_dirtyBomAndTextPlainContentType() throws URISyntaxException, IOException {
+        String url = "https://www.oref.org.il/warningMessages/alert/Alerts.json";
+        Path path = ResourceUtils.getFile("src/test/mocks/alerts.json").toPath();
+        String dirtyMock = "\uFEFF\r\n\t" + Files.readString(path, StandardCharsets.UTF_8);
+
+        CurrentAlertResponse expected = new CurrentAlertResponse(
+                true,
+                new CurrentAlert(
+                        "132944072580000000",
+                        "1",
+                        "ירי טילים ורקטות",
+                        List.of("סעד", "אשדוד - יא,יב,טו,יז,מרינה"),
+                        "היכנסו למרחב המוגן"
+                )
+        );
+
+        mockServer.expect(ExpectedCount.once(), requestTo(url))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withStatus(HttpStatus.OK)
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .body(dirtyMock));
+
+        CurrentAlertResponse actual = orefAlertsService.getCurrentAlert();
+        mockServer.verify();
+        Assertions.assertEquals(expected, actual);
     }
 }
