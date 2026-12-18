@@ -75,11 +75,23 @@
 			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>resolve-dependency-properties</id>
+						<goals>
+							<goal>properties</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<version>3.7.0</version>
 				<configuration>
 					<forkCount>1</forkCount>
-					<argLine>@{jaCoCoArgLine} -Xmx1024m -Dfile.encoding=UTF-8</argLine>
+					<argLine>@{jaCoCoArgLine} "-javaagent:@{org.mockito:mockito-core:jar}" -Xshare:off -Xmx1024m -Dfile.encoding=UTF-8</argLine>
 					<reuseForks>false</reuseForks>
 				</configuration>
 			</plugin>
