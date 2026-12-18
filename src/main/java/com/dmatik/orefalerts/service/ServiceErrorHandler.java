@@ -2,27 +2,20 @@ package com.dmatik.orefalerts.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.client.ClientHttpResponse;
-import org.springframework.web.client.ResponseErrorHandler;
+import org.springframework.web.client.RestClient;
 
 import java.io.IOException;
-import java.net.URI;
 
-public class ServiceErrorHandler implements ResponseErrorHandler {
+public class ServiceErrorHandler implements RestClient.ResponseSpec.ErrorHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ServiceErrorHandler.class);
 
     @Override
-    public boolean hasError(ClientHttpResponse response) throws IOException {
-        HttpStatusCode statusCode = response.getStatusCode();
-        return statusCode.is4xxClientError() || statusCode.is5xxServerError();
-    }
-
-    @Override
-    public void handleError(URI url, HttpMethod method, ClientHttpResponse response) throws IOException {
+    public void handle(HttpRequest request, ClientHttpResponse response) throws IOException {
         HttpStatusCode statusCode = response.getStatusCode();
 
         if (statusCode.is5xxServerError()) {

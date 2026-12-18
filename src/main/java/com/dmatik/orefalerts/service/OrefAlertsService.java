@@ -7,17 +7,13 @@ import com.dmatik.orefalerts.entity.HistoryResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.*;
-import org.springframework.http.converter.HttpMessageConverter;
-import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
 
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -27,10 +23,12 @@ public class OrefAlertsService {
     private static final Logger log = LoggerFactory.getLogger(OrefAlertsService.class);
 
     @Autowired
-    private RestTemplate restTemplate;
+    @Qualifier("restClientBuilder")
+    private RestClient.Builder restClientBuilder;
 
     @Autowired
-    private RestTemplate restTemplateHistory;
+    @Qualifier("restClientHistoryBuilder")
+    private RestClient.Builder restClientHistoryBuilder;
 
     static final String URL_CURRENT_ALERT = "https://www.oref.org.il/warningMessages/alert/Alerts.json";
     static final String URL_CURRENT_ALERT_MOCK = "http://10.0.0.30:48080/oref_alerts/alert";
@@ -94,33 +92,20 @@ public class OrefAlertsService {
             }
         }
 
-        // Setting Headers
-        HttpHeaders headers = new HttpHeaders();
-        headers.set(HEADER_USER_AGENT_KEY, HEADER_USER_AGENT_VALUE);
-        headers.set(HEADER_REFERER_KEY, HEADER_REFERER_VALUE);
-        headers.set(HEADER_X_REQUESTED_WITH_KEY, HEADER_X_REQUESTED_WITH_VALUE);
-        HttpEntity<HttpHeaders> entity = new HttpEntity<>(headers);
-
-        // Set custom error handler
-        restTemplate.setErrorHandler(new ServiceErrorHandler());
-
-        // Setting HTTP Message Converter
-        List<HttpMessageConverter<?>> messageConverters = new ArrayList<>();
-        JacksonJsonHttpMessageConverter converter = new JacksonJsonHttpMessageConverter();
-        converter.setSupportedMediaTypes(Collections.singletonList(MediaType.ALL));
-        messageConverters.add(converter);
-        restTemplate.setMessageConverters(messageConverters);
-
-        // Adding ClientHttpRequestInterceptor
-        restTemplate.setInterceptors( Collections.singletonList(new CurrentAlertHttpRequestInterceptor()) );
-
         // Pikud HaOref call
-        ResponseEntity<CurrentAlert> orefResponse;
         CurrentAlert current;
 
         try {
-            orefResponse = restTemplate.exchange(url, HttpMethod.GET, entity, CurrentAlert.class);
-            current = orefResponse.getBody();
+            current = restClientBuilder.build()
+                    .get()
+                    .uri(url)
+                    .headers(httpHeaders -> {
+                        httpHeaders.set(HEADER_USER_AGENT_KEY, HEADER_USER_AGENT_VALUE);
+                        httpHeaders.set(HEADER_REFERER_KEY, HEADER_REFERER_VALUE);
+                        httpHeaders.set(HEADER_X_REQUESTED_WITH_KEY, HEADER_X_REQUESTED_WITH_VALUE);
+                    })
+                    .retrieve()
+                    .body(CurrentAlert.class);
         } catch (RestClientException e) {
             log.debug(e.getMessage());
             return response;
@@ -189,23 +174,19 @@ public class OrefAlertsService {
             }
         }
 
-        // Setting Headers
-        HttpHeaders headers = new HttpHeaders();
-        headers.set(HEADER_USER_AGENT_KEY, HEADER_USER_AGENT_VALUE);
-        headers.set(HEADER_REFERER_KEY, HEADER_REFERER_VALUE);
-        headers.set(HEADER_X_REQUESTED_WITH_KEY, HEADER_X_REQUESTED_WITH_VALUE);
-        HttpEntity<HttpHeaders> entity = new HttpEntity<>(headers);
-
-        // Set custom error handler
-        restTemplateHistory.setErrorHandler(new ServiceErrorHandler());
-
-        // Adding ClientHttpRequestInterceptor
-        restTemplateHistory.setInterceptors( Collections.singletonList( new HistoryHttpRequestInterceptor() ) );
-
         // Pikud HaOref call
-        ResponseEntity<HistoryItem[]> orefResponse;
+        HistoryItem[] historyItems;
         try {
-            orefResponse = restTemplateHistory.exchange(url, HttpMethod.GET, entity, HistoryItem[].class);
+            historyItems = restClientHistoryBuilder.build()
+                    .get()
+                    .uri(url)
+                    .headers(httpHeaders -> {
+                        httpHeaders.set(HEADER_USER_AGENT_KEY, HEADER_USER_AGENT_VALUE);
+                        httpHeaders.set(HEADER_REFERER_KEY, HEADER_REFERER_VALUE);
+                        httpHeaders.set(HEADER_X_REQUESTED_WITH_KEY, HEADER_X_REQUESTED_WITH_VALUE);
+                    })
+                    .retrieve()
+                    .body(HistoryItem[].class);
         } catch (RestClientException e) {
             log.debug(e.getMessage());
             return response;
@@ -214,8 +195,8 @@ public class OrefAlertsService {
             return response;
         }
 
-        if( null != orefResponse.getBody() && orefResponse.getBody().length > 0) {
-            response = new HistoryResponse(List.of(orefResponse.getBody()));
+        if (null != historyItems && historyItems.length > 0) {
+            response = new HistoryResponse(List.of(historyItems));
             log.info(response.toString());
         } else {
             log.debug(response.toString());
