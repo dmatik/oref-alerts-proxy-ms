@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -16,6 +17,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
 
 @Service
 public class OrefAlertsService {
@@ -38,6 +40,25 @@ public class OrefAlertsService {
     static final String URL_CURRENT_ALERT_MOCK_WRONG = "http://10.0.0.30:48080/gen_json";
     static final String URL_CURRENT_ALERT_MOCK_BAD_JSON = "http://10.0.0.30:48080/bad_json";
 
+    @Value("${oref.url.current:" + URL_CURRENT_ALERT + "}")
+    private String currentAlertUrl = URL_CURRENT_ALERT;
+
+    @Value("${oref.url.history:" + URL_HISTORY + "}")
+    private String historyUrl = URL_HISTORY;
+
+    private Function<String, String> envProvider = System::getenv;
+
+    OrefAlertsService() {
+    }
+
+    OrefAlertsService(RestClient.Builder restClientBuilder,
+                      RestClient.Builder restClientHistoryBuilder,
+                      Function<String, String> envProvider) {
+        this.restClientBuilder = restClientBuilder;
+        this.restClientHistoryBuilder = restClientHistoryBuilder;
+        this.envProvider = envProvider;
+    }
+
     static final String HEADER_USER_AGENT_KEY = "User-Agent";
     static final String HEADER_USER_AGENT_VALUE = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36";
     static final String HEADER_REFERER_KEY = "referer";
@@ -50,12 +71,12 @@ public class OrefAlertsService {
         CurrentAlertResponse response;
 
         // Check ENV VAR for Test Mode
-        String currentAlertTestModeEnv = System.getenv("CURRENT_ALERT_TEST_MODE");
+        String currentAlertTestModeEnv = envProvider.apply("CURRENT_ALERT_TEST_MODE");
         if ( null != currentAlertTestModeEnv &&
                 ( currentAlertTestModeEnv.equals("TRUE") || currentAlertTestModeEnv.equals("true") ) ) {
 
             // Test Mode data object
-            String currentAlertTestModeLocationEnv = System.getenv("CURRENT_ALERT_TEST_MODE_LOC");
+            String currentAlertTestModeLocationEnv = envProvider.apply("CURRENT_ALERT_TEST_MODE_LOC");
             List<String> data = List.of(Objects.requireNonNullElse(currentAlertTestModeLocationEnv, ""));
 
             // Test Mode response object
@@ -73,10 +94,10 @@ public class OrefAlertsService {
 
         response = new CurrentAlertResponse(false, new CurrentAlert("","","", null,""));
 
-        URI url = new URI(URL_CURRENT_ALERT);
+        URI url = new URI(currentAlertUrl);
 
         // Check ENV VAR for Mock
-        String currentAlertMockEnv = System.getenv("CURRENT_ALERT_MOCK");
+        String currentAlertMockEnv = envProvider.apply("CURRENT_ALERT_MOCK");
         if (null != currentAlertMockEnv) {
             if ( currentAlertMockEnv.equals("TRUE") || currentAlertMockEnv.equals("true") ) {
                 url = new URI(URL_CURRENT_ALERT_MOCK);
@@ -141,7 +162,7 @@ public class OrefAlertsService {
         HistoryResponse response;
 
         // Check ENV VAR for Test Mode
-        String historyTestModeEnv = System.getenv("HISTORY_TEST_MODE");
+        String historyTestModeEnv = envProvider.apply("HISTORY_TEST_MODE");
         if ( null != historyTestModeEnv &&
                 ( historyTestModeEnv.equals("TRUE") || historyTestModeEnv.equals("true") ) ) {
 
@@ -163,10 +184,10 @@ public class OrefAlertsService {
         // Empty history object
         response = new HistoryResponse(List.of());
 
-        URI url = new URI(URL_HISTORY);
+        URI url = new URI(historyUrl);
 
         // Check ENV VAR for Mock
-        String historyMockEnv = System.getenv("HISTORY_MOCK");
+        String historyMockEnv = envProvider.apply("HISTORY_MOCK");
         if (null != historyMockEnv) {
             if (historyMockEnv.equals("TRUE") || historyMockEnv.equals("true")) {
                 url = new URI(URL_HISTORY_MOCK);

@@ -27,6 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
@@ -74,6 +75,9 @@ public class HistoryTest {
         mockServer.expect(ExpectedCount.once(),
                 requestTo(new URI(url)))
                 .andExpect(method(HttpMethod.GET))
+                .andExpect(header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"))
+                .andExpect(header("referer", "https://www.oref.org.il/heb/alerts-history"))
+                .andExpect(header("X-Requested-With", "XMLHttpRequest"))
                 .andRespond(withStatus(HttpStatus.OK)
                         .contentType(MediaType.APPLICATION_JSON)
                         .body(historyMock)
@@ -169,6 +173,9 @@ public class HistoryTest {
         mockServer.expect(ExpectedCount.once(),
                 requestTo(new URI(url)))
                 .andExpect(method(HttpMethod.GET))
+                .andExpect(header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"))
+                .andExpect(header("referer", "https://www.oref.org.il/heb/alerts-history"))
+                .andExpect(header("X-Requested-With", "XMLHttpRequest"))
                 .andRespond(withStatus(HttpStatus.OK)
                         .contentType(MediaType.APPLICATION_JSON)
                         .body(historyMock)
@@ -178,5 +185,60 @@ public class HistoryTest {
         HistoryResponse historyResponse = orefAlertsController.getHistory();
         mockServer.verify();
         Assertions.assertEquals(historyResponseExpected, historyResponse);
+    }
+
+    @Test
+    public void history_emptyJsonArray() throws URISyntaxException {
+        String url = "https://www.oref.org.il/warningMessages/alert/History/AlertsHistory.json";
+        HistoryResponse expected = new HistoryResponse(List.of());
+
+        mockServer.expect(ExpectedCount.once(), requestTo(url))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withStatus(HttpStatus.OK)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("[]"));
+
+        HistoryResponse actual = orefAlertsService.getHistory();
+        mockServer.verify();
+        Assertions.assertEquals(expected, actual);
+    }
+
+    @Test
+    public void history_malformedJson() throws URISyntaxException {
+        String url = "https://www.oref.org.il/warningMessages/alert/History/AlertsHistory.json";
+        HistoryResponse expected = new HistoryResponse(List.of());
+
+        mockServer.expect(ExpectedCount.once(), requestTo(url))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withStatus(HttpStatus.OK)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("[malformed json"));
+
+        HistoryResponse actual = orefAlertsService.getHistory();
+        mockServer.verify();
+        Assertions.assertEquals(expected, actual);
+    }
+
+    @Test
+    public void history_dirtyBomPayload() throws URISyntaxException, IOException {
+        String url = "https://www.oref.org.il/warningMessages/alert/History/AlertsHistory.json";
+        Path path = ResourceUtils.getFile("src/test/mocks/history.json").toPath();
+        String dirtyMock = "\uFEFF\r\n\t" + Files.readString(path, StandardCharsets.UTF_8);
+
+        List<HistoryItem> history = List.of(
+                new HistoryItem("2024-07-03 17:26:52", "ירי רקטות וטילים", "בטחה", 1),
+                new HistoryItem("2024-07-03 17:26:52", "ירי רקטות וטילים", "גילת", 1)
+        );
+        HistoryResponse expected = new HistoryResponse(history);
+
+        mockServer.expect(ExpectedCount.once(), requestTo(url))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withStatus(HttpStatus.OK)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(dirtyMock));
+
+        HistoryResponse actual = orefAlertsService.getHistory();
+        mockServer.verify();
+        Assertions.assertEquals(expected, actual);
     }
 }
