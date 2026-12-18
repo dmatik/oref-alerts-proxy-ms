@@ -113,7 +113,7 @@ jobs:
           generate_release_notes: true
 
   docker:
-    name: Build & Push Docker Image
+    name: Publish Docker Image
     needs: release
     runs-on: ubuntu-latest
     timeout-minutes: 25
