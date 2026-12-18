@@ -4,7 +4,8 @@ import com.dmatik.orefalerts.entity.CurrentAlert;
 import com.dmatik.orefalerts.entity.CurrentAlertResponse;
 import com.dmatik.orefalerts.entity.HistoryItem;
 import com.dmatik.orefalerts.entity.HistoryResponse;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
 import org.springframework.http.converter.HttpMessageConverter;
@@ -21,8 +22,9 @@ import java.util.List;
 import java.util.Objects;
 
 @Service
-@Slf4j
 public class OrefAlertsService {
+
+    private static final Logger log = LoggerFactory.getLogger(OrefAlertsService.class);
 
     @Autowired
     private RestTemplate restTemplate;
@@ -56,8 +58,7 @@ public class OrefAlertsService {
 
             // Test Mode data object
             String currentAlertTestModeLocationEnv = System.getenv("CURRENT_ALERT_TEST_MODE_LOC");
-            String[] data = new String[1];
-            data[0] = Objects.requireNonNullElse(currentAlertTestModeLocationEnv, "");
+            List<String> data = List.of(Objects.requireNonNullElse(currentAlertTestModeLocationEnv, ""));
 
             // Test Mode response object
             response = new CurrentAlertResponse(true,
@@ -129,22 +130,21 @@ public class OrefAlertsService {
         }
 
         if (null != current) {
-            if (null != current.getTitle() && current.getTitle().equals("EMPTY_RESPONSE")) {
+            if (null != current.title() && current.title().equals("EMPTY_RESPONSE")) {
                 // Empty response
                 log.debug("Empty response. No alert.");
-            } else if ( null == current.getId() ) {
+            } else if ( null == current.id() ) {
                 // Wrong JSON structure
                 log.error("Wrong JSON Response structure");
                 log.info(response.toString());
             } else {
                 // Correct JSON structure
-                response.setAlert(true);
-                response.setCurrent(current);
+                response = new CurrentAlertResponse(true, current);
                 log.debug(current.toString());
             }
         }
 
-        if ( response.getAlert() ) {
+        if ( response.alert() ) {
             log.info(response.toString());
         }
 
@@ -161,10 +161,11 @@ public class OrefAlertsService {
                 ( historyTestModeEnv.equals("TRUE") || historyTestModeEnv.equals("true") ) ) {
 
             // Test mode history object
-            HistoryItem[] history = new HistoryItem[3];
-            history[0] = new HistoryItem("2024-07-03 17:26:48", "ירי רקטות וטילים", "תל אביב", 1);
-            history[1] = new HistoryItem("2024-07-03 17:26:48", "ירי רקטות וטילים", "ניו יורק", 1);
-            history[2] = new HistoryItem("2024-07-03 17:26:48", "ירי רקטות וטילים", "מוסקוה", 1);
+            List<HistoryItem> history = List.of(
+                    new HistoryItem("2024-07-03 17:26:48", "ירי רקטות וטילים", "תל אביב", 1),
+                    new HistoryItem("2024-07-03 17:26:48", "ירי רקטות וטילים", "ניו יורק", 1),
+                    new HistoryItem("2024-07-03 17:26:48", "ירי רקטות וטילים", "מוסקוה", 1)
+            );
 
             // Test mode response object
             response = new HistoryResponse(history);
@@ -174,10 +175,8 @@ public class OrefAlertsService {
             return response;
         }
 
-        response = new HistoryResponse();
-
         // Empty history object
-        response.setHistory(new HistoryItem[0]);
+        response = new HistoryResponse(List.of());
 
         URI url = new URI(URL_HISTORY);
 
@@ -216,7 +215,7 @@ public class OrefAlertsService {
         }
 
         if( null != orefResponse.getBody() && orefResponse.getBody().length > 0) {
-            response.setHistory( orefResponse.getBody() );
+            response = new HistoryResponse(List.of(orefResponse.getBody()));
             log.info(response.toString());
         } else {
             log.debug(response.toString());

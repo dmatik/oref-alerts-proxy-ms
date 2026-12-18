@@ -24,6 +24,7 @@ import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -58,9 +59,10 @@ public class HistoryTest {
         String mockPath = "src/test/mocks/history.json";
 
         // Create expected object
-        HistoryItem[] history = new HistoryItem[2];
-        history[0] = new HistoryItem("2024-07-03 17:26:52", "ירי רקטות וטילים", "בטחה", 1);
-        history[1] = new HistoryItem("2024-07-03 17:26:52", "ירי רקטות וטילים", "גילת", 1);
+        List<HistoryItem> history = List.of(
+                new HistoryItem("2024-07-03 17:26:52", "ירי רקטות וטילים", "בטחה", 1),
+                new HistoryItem("2024-07-03 17:26:52", "ירי רקטות וטילים", "גילת", 1)
+        );
         HistoryResponse historyResponseExpected = new HistoryResponse(history);
 
         // Read Mock from file
@@ -88,8 +90,7 @@ public class HistoryTest {
         String url = "https://www.oref.org.il/warningMessages/alert/History/AlertsHistory.json";
 
         // Create expected object
-        HistoryResponse historyResponseExpected = new HistoryResponse();
-        historyResponseExpected.setHistory(new HistoryItem[0]);
+        HistoryResponse historyResponseExpected = new HistoryResponse(List.of());
 
         mockServer.expect(ExpectedCount.once(),
                 requestTo(new URI(url)))
@@ -112,8 +113,7 @@ public class HistoryTest {
         String url = "https://www.oref.org.il/warningMessages/alert/History/AlertsHistory.json";
 
         // Create expected object
-        HistoryResponse historyResponseExpected = new HistoryResponse();
-        historyResponseExpected.setHistory(new HistoryItem[0]);
+        HistoryResponse historyResponseExpected = new HistoryResponse(List.of());
 
         this.mockServer
                 .expect(ExpectedCount.once(), requestTo(url))
@@ -133,8 +133,7 @@ public class HistoryTest {
         String url = "https://www.oref.org.il/warningMessages/alert/History/AlertsHistory.json";
 
         // Create expected object
-        HistoryResponse historyResponseExpected = new HistoryResponse();
-        historyResponseExpected.setHistory(new HistoryItem[0]);
+        HistoryResponse historyResponseExpected = new HistoryResponse(List.of());
 
         this.mockServer
                 .expect(ExpectedCount.once(), requestTo(url))
@@ -155,9 +154,10 @@ public class HistoryTest {
         String mockPath = "src/test/mocks/history.json";
 
         // Create expected object
-        HistoryItem[] history = new HistoryItem[2];
-        history[0] = new HistoryItem("2024-07-03 17:26:52", "ירי רקטות וטילים", "בטחה", 1);
-        history[1] = new HistoryItem("2024-07-03 17:26:52", "ירי רקטות וטילים", "גילת", 1);
+        List<HistoryItem> history = List.of(
+                new HistoryItem("2024-07-03 17:26:52", "ירי רקטות וטילים", "בטחה", 1),
+                new HistoryItem("2024-07-03 17:26:52", "ירי רקטות וטילים", "גילת", 1)
+        );
         HistoryResponse historyResponseExpected = new HistoryResponse(history);
 
         // Read Mock from file

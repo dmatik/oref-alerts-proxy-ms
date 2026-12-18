@@ -1,14 +1,7 @@
 package com.dmatik.orefalerts.entity;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
-public class CurrentAlertResponse {
-
-    private Boolean alert;
-    private CurrentAlert current;
+public record CurrentAlertResponse(
+        Boolean alert,
+        CurrentAlert current
+) {
 }
