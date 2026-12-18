@@ -1,8 +1,9 @@
 package com.dmatik.orefalerts.service;
 
-import lombok.extern.slf4j.Slf4j;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpRequest;
 import org.springframework.http.HttpStatusCode;
@@ -18,9 +19,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
-@Slf4j
 @Component
 public class CurrentAlertHttpRequestInterceptor implements ClientHttpRequestInterceptor {
+
+    private static final Logger log = LoggerFactory.getLogger(CurrentAlertHttpRequestInterceptor.class);
 
     @Override
     public ClientHttpResponse intercept(HttpRequest request,

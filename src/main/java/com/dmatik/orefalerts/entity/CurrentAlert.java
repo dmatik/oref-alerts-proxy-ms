@@ -1,17 +1,12 @@
 package com.dmatik.orefalerts.entity;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import java.util.List;
 
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
-public class CurrentAlert {
-
-    private String id;
-    private String cat;
-    private String title;
-    private String[] data;
-    private String desc;
+public record CurrentAlert(
+        String id,
+        String cat,
+        String title,
+        List<String> data,
+        String desc
+) {
 }
