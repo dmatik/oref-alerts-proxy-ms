@@ -29,3 +29,20 @@ Run one Maven build at a time per checkout, since they share `target/`.
 - `/review-change [PR, branch or path]`: run the reviewer agents.
 - Commit messages follow Conventional Commits, as in the git history. Work on a branch and merge through a PR.
 - Never bump `VERSION` or the `pom.xml` project version by hand: the Release workflow does both. Never start the Release or Docker workflow; they publish to Docker Hub.
+
+## PR Titles & Release Notes
+
+The Release workflow drafts notes with GitHub's generator, which groups PRs by label (`.github/release.yml`). `.github/workflows/label-pr.yml` sets those labels from the PR title, so use Conventional Commits titles: `type(scope): subject`.
+
+| PR title | Label | Section |
+|---|---|---|
+| any type with `!` (e.g. `feat!:`) | `breaking-change` | 💥 Breaking Changes |
+| `feat`, `perf` | `enhancement` | ✨ New Features |
+| `fix` | `bug` | 🐛 Bug Fixes |
+| scope `localize`, `i18n`, `translations` | `translations` | 🌍 Translations |
+| `docs` | `documentation` | 📚 Documentation |
+| `chore`, `ci`, `build`, `refactor`, `test`, `style` | `maintenance` | 🧰 Maintenance |
+| scope `deps`, `deps-*` | `dependencies` | ⬆️ Dependency Updates |
+| anything else | none | 📦 Other Changes |
+
+Scope rules win over type rules. Add the `ignore-for-release` label to leave a PR out of the notes. When adding a label to the workflow, create it in the GitHub repository too.
