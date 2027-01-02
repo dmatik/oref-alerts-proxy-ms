@@ -6,7 +6,7 @@ Home Assistant configurations in the wild, copied from the README, read these di
 - `/current` fields: `alert` (boolean), `current.id`, `cat`, `title`, `data` (list of strings), `desc`.
 - `/history` fields: `history[]` with `alertDate`, `title`, `data` (string), `category` (integer).
 - Hebrew text is passed through unchanged as UTF-8. Users match area names exactly.
-- Environment variables in the README: `CURRENT_ALERT_TEST_MODE`, `CURRENT_ALERT_TEST_MODE_LOC`, `HISTORY_TEST_MODE`, `LOGGING_LEVEL_COM_DMATIK_OREFALERTS_SERVICE`. The last one means moving classes out of the `service` package breaks users' logging settings.
+- Environment variables in the README: `CURRENT_ALERT_TEST_MODE`, `CURRENT_ALERT_TEST_MODE_LOC`, `HISTORY_TEST_MODE`, `OREF_URL_CURRENT`, `OREF_URL_HISTORY`, `LOGGING_LEVEL_COM_DMATIK_OREFALERTS_SERVICE`. The last one means moving classes out of the `service` package breaks users' logging settings.
 
 What Oref needs from us:
 
