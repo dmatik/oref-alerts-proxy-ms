@@ -57,7 +57,7 @@ public class CurrentAlertHttpRequestInterceptor implements ClientHttpRequestInte
             try {
                 // Parse to JSON
                 jsonObject = new JSONObject(responseBodyStringClean);
-                log.info("Current Alert JSON: {}", jsonObject);
+                log.debug("Current Alert JSON: {}", jsonObject);
                 response = new GoodCurrentBufferedClientHttpResponse(response, responseBodyStringClean);
 
             } catch (JSONException e) {

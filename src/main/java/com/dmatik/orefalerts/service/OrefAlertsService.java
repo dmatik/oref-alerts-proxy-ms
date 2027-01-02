@@ -142,16 +142,16 @@ public class OrefAlertsService {
             } else if ( null == current.id() ) {
                 // Wrong JSON structure
                 log.error("Wrong JSON Response structure");
-                log.info(response.toString());
             } else {
                 // Correct JSON structure
                 response = new CurrentAlertResponse(true, current);
-                log.debug(current.toString());
             }
         }
 
         if ( response.alert() ) {
             log.info(response.toString());
+        } else {
+            log.debug(response.toString());
         }
 
         return response;
@@ -218,8 +218,10 @@ public class OrefAlertsService {
 
         if (null != historyItems && historyItems.length > 0) {
             response = new HistoryResponse(List.of(historyItems));
+            log.info(response.toString());
+        } else {
+            log.debug(response.toString());
         }
-        log.debug(response.toString());
 
         return response;
     }
