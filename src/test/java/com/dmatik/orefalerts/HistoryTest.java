@@ -7,6 +7,8 @@ import com.dmatik.orefalerts.service.OrefAlertsService;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -236,6 +238,28 @@ public class HistoryTest {
                 .andRespond(withStatus(HttpStatus.OK)
                         .contentType(MediaType.APPLICATION_JSON)
                         .body(dirtyMock));
+
+        HistoryResponse actual = orefAlertsService.getHistory();
+        mockServer.verify();
+        Assertions.assertEquals(expected, actual);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"text/plain;charset=utf-8", "application/octet-stream"})
+    public void history_nonJsonContentType_returnsHistory(String contentType) throws URISyntaxException, IOException {
+        String url = "https://www.oref.org.il/warningMessages/alert/History/AlertsHistory.json";
+        byte[] historyMock = Files.readAllBytes(ResourceUtils.getFile("src/test/mocks/history.json").toPath());
+
+        HistoryResponse expected = new HistoryResponse(List.of(
+                new HistoryItem("2024-07-03 17:26:52", "ירי רקטות וטילים", "בטחה", 1),
+                new HistoryItem("2024-07-03 17:26:52", "ירי רקטות וטילים", "גילת", 1)
+        ));
+
+        mockServer.expect(ExpectedCount.once(), requestTo(url))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withStatus(HttpStatus.OK)
+                        .contentType(MediaType.parseMediaType(contentType))
+                        .body(historyMock));
 
         HistoryResponse actual = orefAlertsService.getHistory();
         mockServer.verify();

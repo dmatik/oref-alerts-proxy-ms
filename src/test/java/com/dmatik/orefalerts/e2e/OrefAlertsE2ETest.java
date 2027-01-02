@@ -169,6 +169,22 @@ class OrefAlertsE2ETest {
     }
 
     @Test
+    void historyEndpoint_validHistoryWithBomAndTextPlain_returnsValidJson() throws IOException {
+        String mockPayload = Files.readString(
+                ResourceUtils.getFile("src/test/mocks/history.json").toPath(),
+                StandardCharsets.UTF_8);
+        stubServer.stubHistory(200, "text/plain; charset=utf-8", "\uFEFF\r\n" + mockPayload);
+
+        ResponseEntity<String> response = httpGet("/history");
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getHeaders().getContentType());
+        assertTrue(MediaType.APPLICATION_JSON.isCompatibleWith(response.getHeaders().getContentType()));
+        JSONObject expected = new JSONObject().put("history", new JSONArray(mockPayload));
+        assertTrue(expected.similar(new JSONObject(response.getBody())), response.getBody());
+    }
+
+    @Test
     void historyEndpoint_emptyArrayEmptyBodyMalformedAndErrors_returnEmptyHistory() {
         stubServer.stubHistory(200, "application/json", "[]");
         assertEquals(0, new JSONObject(httpGet("/history").getBody()).getJSONArray("history").length());

@@ -41,15 +41,12 @@ public class OrefAlertsServiceApplication {
 	@Bean
 	public RestClient.Builder restClientBuilder(CurrentAlertHttpRequestInterceptor interceptor,
 												ClientHttpRequestFactory orefRequestFactory) {
-		JacksonJsonHttpMessageConverter converter = new JacksonJsonHttpMessageConverter();
-		converter.setSupportedMediaTypes(Collections.singletonList(MediaType.ALL));
-
 		return RestClient.builder()
 				.requestFactory(orefRequestFactory)
 				.defaultStatusHandler(HttpStatusCode::isError, new ServiceErrorHandler())
 				.configureMessageConverters(converters -> converters
 						.disableDefaults()
-						.addCustomConverter(converter))
+						.addCustomConverter(anyTypeJsonConverter()))
 				.requestInterceptor(interceptor);
 	}
 
@@ -59,7 +56,17 @@ public class OrefAlertsServiceApplication {
 		return RestClient.builder()
 				.requestFactory(orefRequestFactory)
 				.defaultStatusHandler(HttpStatusCode::isError, new ServiceErrorHandler())
+				.configureMessageConverters(converters -> converters
+						.disableDefaults()
+						.addCustomConverter(anyTypeJsonConverter()))
 				.requestInterceptor(interceptor);
+	}
+
+	/** Oref does not always label its JSON as JSON, so the content type is ignored. */
+	private static JacksonJsonHttpMessageConverter anyTypeJsonConverter() {
+		JacksonJsonHttpMessageConverter converter = new JacksonJsonHttpMessageConverter();
+		converter.setSupportedMediaTypes(Collections.singletonList(MediaType.ALL));
+		return converter;
 	}
 
 }
