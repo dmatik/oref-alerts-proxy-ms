@@ -54,7 +54,7 @@ CURRENT_ALERT_TEST_MODE_LOC: "אשדוד"
 
 HISTORY_TEST_MODE: "TRUE"
 ```
-#### To use a mock server instead of Oref
+#### To use a mock server instead of real Pikud HaOref
 ```yaml
 OREF_URL_CURRENT: "http://[MOCK_IP]:[PORT]/oref_alerts/alert"
 OREF_URL_HISTORY: "http://[MOCK_IP]:[PORT]/oref_alerts/history"
