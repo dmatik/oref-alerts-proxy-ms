@@ -1,5 +1,6 @@
 package com.dmatik.orefalerts.service;
 
+import ch.qos.logback.classic.Level;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpRequest;
@@ -11,6 +12,7 @@ import org.springframework.mock.http.client.MockClientHttpResponse;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -99,5 +101,15 @@ class CurrentAlertHttpRequestInterceptorTest {
         result.close();
 
         verify(upstream).close();
+    }
+
+    @Test
+    void intercept_validJson_logsJsonAtDebugOnly() throws IOException {
+        try (LogCapture logs = new LogCapture(CurrentAlertHttpRequestInterceptor.class)) {
+            executeWithBody("{\"id\":\"123\"}", HttpStatus.OK);
+
+            assertEquals(List.of(), logs.messages(Level.INFO));
+            assertEquals(List.of("Current Alert JSON: {\"id\":\"123\"}"), logs.messages(Level.DEBUG));
+        }
     }
 }

@@ -37,10 +37,16 @@ services:
 ```
 
 ### Optional environment variables
-#### Loger level
+#### Logger level
+The default is `ERROR`.
 ```yaml
 LOGGING_LEVEL_COM_DMATIK_OREFALERTS_SERVICE: "INFO"
 ```
+| Level | What is logged |
+|---|---|
+| `ERROR` | Errors only. Active alerts and test mode messages are not logged |
+| `INFO` | Also active alerts, non-empty history and test mode messages |
+| `DEBUG` | Also the JSON received from Oref, "no alert" and empty history answers, and connection failures |
 #### To run in Test Mode
 ```yaml
 CURRENT_ALERT_TEST_MODE: "TRUE"

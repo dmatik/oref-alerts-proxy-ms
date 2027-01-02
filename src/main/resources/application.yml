@@ -1,2 +1,6 @@
 server:
   port: 9001
+
+logging:
+  level:
+    com.dmatik.orefalerts.service: ERROR

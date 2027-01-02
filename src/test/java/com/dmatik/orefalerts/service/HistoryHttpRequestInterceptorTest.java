@@ -1,5 +1,6 @@
 package com.dmatik.orefalerts.service;
 
+import ch.qos.logback.classic.Level;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpRequest;
@@ -12,6 +13,7 @@ import org.springframework.mock.http.client.MockClientHttpResponse;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -96,5 +98,15 @@ class HistoryHttpRequestInterceptorTest {
         result.close();
 
         verify(upstream).close();
+    }
+
+    @Test
+    void intercept_validJsonArray_logsJsonAtDebugOnly() throws IOException {
+        try (LogCapture logs = new LogCapture(HistoryHttpRequestInterceptor.class)) {
+            executeWithBody("[{\"category\":1}]", HttpStatus.OK);
+
+            assertEquals(List.of(), logs.messages(Level.INFO));
+            assertEquals(List.of("History JSON: [{\"category\":1}]"), logs.messages(Level.DEBUG));
+        }
     }
 }

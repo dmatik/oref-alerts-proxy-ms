@@ -1,5 +1,6 @@
 package com.dmatik.orefalerts.service;
 
+import ch.qos.logback.classic.Level;
 import com.dmatik.orefalerts.entity.CurrentAlert;
 import com.dmatik.orefalerts.entity.CurrentAlertResponse;
 import com.dmatik.orefalerts.entity.HistoryItem;
@@ -220,5 +221,74 @@ class OrefAlertsServiceUnitTest {
         HistoryResponse response = service.getHistory();
 
         assertTrue(response.history().isEmpty());
+    }
+
+    private OrefAlertsService serviceAnswering(String currentBody, String historyBody) {
+        RestClient.Builder currentBuilder = createCurrentBuilder();
+        RestClient.Builder historyBuilder = createHistoryBuilder();
+        if (null != currentBody) {
+            MockRestServiceServer.createServer(currentBuilder)
+                    .expect(requestTo("https://www.oref.org.il/warningMessages/alert/Alerts.json"))
+                    .andRespond(withStatus(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(currentBody));
+        }
+        if (null != historyBody) {
+            MockRestServiceServer.createServer(historyBuilder)
+                    .expect(requestTo("https://www.oref.org.il/warningMessages/alert/History/AlertsHistory.json"))
+                    .andRespond(withStatus(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(historyBody));
+        }
+        Map<String, String> env = Map.of();
+        return new OrefAlertsService(currentBuilder, historyBuilder, env::get);
+    }
+
+    @Test
+    void getCurrentAlert_activeAlert_logsResponseAtInfo() throws URISyntaxException {
+        OrefAlertsService service = serviceAnswering(
+                "{\"id\":\"1\",\"cat\":\"1\",\"title\":\"t\",\"data\":[\"אשדוד\"],\"desc\":\"d\"}", null);
+
+        try (LogCapture logs = new LogCapture(OrefAlertsService.class)) {
+            CurrentAlertResponse response = service.getCurrentAlert();
+
+            assertTrue(response.alert());
+            assertEquals(List.of(response.toString()), logs.messages(Level.INFO));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "{\"unexpected\":\"shape\"}"})
+    void getCurrentAlert_noAlert_logsResponseAtDebugOnly(String body) throws URISyntaxException {
+        OrefAlertsService service = serviceAnswering(body, null);
+
+        try (LogCapture logs = new LogCapture(OrefAlertsService.class)) {
+            CurrentAlertResponse response = service.getCurrentAlert();
+
+            assertFalse(response.alert());
+            assertEquals(List.of(), logs.messages(Level.INFO));
+            assertTrue(logs.messages(Level.DEBUG).contains(response.toString()));
+        }
+    }
+
+    @Test
+    void getHistory_withItems_logsResponseAtInfo() throws URISyntaxException {
+        OrefAlertsService service = serviceAnswering(null,
+                "[{\"alertDate\":\"2024-07-03 17:26:48\",\"title\":\"t\",\"data\":\"אשדוד\",\"category\":1}]");
+
+        try (LogCapture logs = new LogCapture(OrefAlertsService.class)) {
+            HistoryResponse response = service.getHistory();
+
+            assertEquals(1, response.history().size());
+            assertEquals(List.of(response.toString()), logs.messages(Level.INFO));
+        }
+    }
+
+    @Test
+    void getHistory_empty_logsResponseAtDebugOnly() throws URISyntaxException {
+        OrefAlertsService service = serviceAnswering(null, "[]");
+
+        try (LogCapture logs = new LogCapture(OrefAlertsService.class)) {
+            HistoryResponse response = service.getHistory();
+
+            assertEquals(List.of(), logs.messages(Level.INFO));
+            assertEquals(List.of(response.toString()), logs.messages(Level.DEBUG));
+        }
     }
 }
