@@ -218,10 +218,8 @@ public class OrefAlertsService {
 
         if (null != historyItems && historyItems.length > 0) {
             response = new HistoryResponse(List.of(historyItems));
-            log.info(response.toString());
-        } else {
-            log.debug(response.toString());
         }
+        log.debug(response.toString());
 
         return response;
     }

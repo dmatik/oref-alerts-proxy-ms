@@ -59,7 +59,7 @@ public class HistoryHttpRequestInterceptor implements ClientHttpRequestIntercept
             try {
                 // Parse to JSON Array
                 jsonObject = new JSONArray(responseBodyStringClean);
-                log.info("History JSON: {}", jsonObject);
+                log.debug("History JSON: {}", jsonObject);
                 response = new HistoryHttpRequestInterceptor.GoodHistoryBufferedClientHttpResponse(response, responseBodyStringClean);
 
             } catch (JSONException e) {
