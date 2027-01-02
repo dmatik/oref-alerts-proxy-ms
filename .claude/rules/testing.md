@@ -4,7 +4,7 @@ Use the lowest level that can catch the bug.
 
 | Level | Where | Use it for |
 |---|---|---|
-| Unit | `service/*Test` | Branches in the service, body cleaning in the interceptors, test and mock modes. No Spring context; pass environment values through the constructor's `envProvider`. |
+| Unit | `service/*Test` | Branches in the service, body cleaning in the interceptors, test modes, upstream URL settings. No Spring context, except a minimal one to check the `OREF_URL_*` variables; pass other environment values through the constructor's `envProvider`. |
 | Integration | `CurrentAlertTest`, `HistoryTest` | The real beans wired together, with Oref replaced by `MockRestServiceServer`. |
 | E2E | `e2e/*E2ETest`, tagged `e2e` | What Home Assistant sees over HTTP: status, JSON body, content type. Oref is replaced by `OrefStubServer`, or by `StalledServer` for timeouts. |
 

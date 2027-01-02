@@ -8,6 +8,9 @@ import com.dmatik.orefalerts.entity.HistoryResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.core.env.StandardEnvironment;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -81,15 +84,13 @@ class OrefAlertsServiceUnitTest {
         assertEquals(List.of(""), response.current().data());
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"TRUE", "true"})
-    void getCurrentAlert_mockModeTrue_callsPositiveMockUrl(String flag) throws URISyntaxException {
+    @Test
+    void getCurrentAlert_validAlert_callsOrefAndReturnsAlert() throws URISyntaxException {
         RestClient.Builder builder = createCurrentBuilder();
         MockRestServiceServer server = MockRestServiceServer.createServer(builder);
-        Map<String, String> env = Map.of("CURRENT_ALERT_MOCK", flag);
-        OrefAlertsService service = new OrefAlertsService(builder, createHistoryBuilder(), env::get);
+        OrefAlertsService service = new OrefAlertsService(builder, createHistoryBuilder(), k -> null);
 
-        server.expect(ExpectedCount.once(), requestTo(OrefAlertsService.URL_CURRENT_ALERT_MOCK))
+        server.expect(ExpectedCount.once(), requestTo(OrefAlertsService.URL_CURRENT_ALERT))
                 .andExpect(method(HttpMethod.GET))
                 .andExpect(header(OrefAlertsService.HEADER_USER_AGENT_KEY, OrefAlertsService.HEADER_USER_AGENT_VALUE))
                 .andExpect(header(OrefAlertsService.HEADER_REFERER_KEY, OrefAlertsService.HEADER_REFERER_VALUE))
@@ -105,15 +106,13 @@ class OrefAlertsServiceUnitTest {
         assertEquals("1", response.current().id());
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"WRONG", "wrong"})
-    void getCurrentAlert_mockModeWrong_callsWrongMockUrlAndReturnsFalse(String flag) throws URISyntaxException {
+    @Test
+    void getCurrentAlert_wrongJsonStructure_returnsNoAlert() throws URISyntaxException {
         RestClient.Builder builder = createCurrentBuilder();
         MockRestServiceServer server = MockRestServiceServer.createServer(builder);
-        Map<String, String> env = Map.of("CURRENT_ALERT_MOCK", flag);
-        OrefAlertsService service = new OrefAlertsService(builder, createHistoryBuilder(), env::get);
+        OrefAlertsService service = new OrefAlertsService(builder, createHistoryBuilder(), k -> null);
 
-        server.expect(ExpectedCount.once(), requestTo(OrefAlertsService.URL_CURRENT_ALERT_MOCK_WRONG))
+        server.expect(ExpectedCount.once(), requestTo(OrefAlertsService.URL_CURRENT_ALERT))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withStatus(HttpStatus.OK)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -126,15 +125,13 @@ class OrefAlertsServiceUnitTest {
         assertEquals(new CurrentAlert("", "", "", null, ""), response.current());
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"BAD", "bad"})
-    void getCurrentAlert_mockModeBad_callsBadMockUrlAndReturnsFalse(String flag) throws URISyntaxException {
+    @Test
+    void getCurrentAlert_malformedJson_returnsNoAlert() throws URISyntaxException {
         RestClient.Builder builder = createCurrentBuilder();
         MockRestServiceServer server = MockRestServiceServer.createServer(builder);
-        Map<String, String> env = Map.of("CURRENT_ALERT_MOCK", flag);
-        OrefAlertsService service = new OrefAlertsService(builder, createHistoryBuilder(), env::get);
+        OrefAlertsService service = new OrefAlertsService(builder, createHistoryBuilder(), k -> null);
 
-        server.expect(ExpectedCount.once(), requestTo(OrefAlertsService.URL_CURRENT_ALERT_MOCK_BAD_JSON))
+        server.expect(ExpectedCount.once(), requestTo(OrefAlertsService.URL_CURRENT_ALERT))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withStatus(HttpStatus.OK)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -181,15 +178,13 @@ class OrefAlertsServiceUnitTest {
         assertEquals(new HistoryItem("2024-07-03 17:26:48", "ירי רקטות וטילים", "תל אביב", 1), response.history().get(0));
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"TRUE", "true"})
-    void getHistory_mockModeTrue_callsHistoryMockUrl(String flag) throws URISyntaxException {
+    @Test
+    void getHistory_validHistory_callsOrefAndReturnsHistory() throws URISyntaxException {
         RestClient.Builder historyBuilder = createHistoryBuilder();
         MockRestServiceServer server = MockRestServiceServer.createServer(historyBuilder);
-        Map<String, String> env = Map.of("HISTORY_MOCK", flag);
-        OrefAlertsService service = new OrefAlertsService(createCurrentBuilder(), historyBuilder, env::get);
+        OrefAlertsService service = new OrefAlertsService(createCurrentBuilder(), historyBuilder, k -> null);
 
-        server.expect(ExpectedCount.once(), requestTo(OrefAlertsService.URL_HISTORY_MOCK))
+        server.expect(ExpectedCount.once(), requestTo(OrefAlertsService.URL_HISTORY))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withStatus(HttpStatus.OK)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -290,5 +285,56 @@ class OrefAlertsServiceUnitTest {
             assertEquals(List.of(), logs.messages(Level.INFO));
             assertEquals(List.of(response.toString()), logs.messages(Level.DEBUG));
         }
+    }
+
+    @Test
+    void getCurrentAlert_urlSetByEnvironmentVariable_callsThatUrl() throws URISyntaxException {
+        RestClient.Builder builder = createCurrentBuilder();
+        MockRestServiceServer server = MockRestServiceServer.createServer(builder);
+        server.expect(ExpectedCount.once(), requestTo("http://mock.test/alert"))
+                .andRespond(withStatus(HttpStatus.OK)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"id\":\"1\",\"cat\":\"1\",\"title\":\"t\",\"data\":[\"אשדוד\"],\"desc\":\"d\"}"));
+
+        try (AnnotationConfigApplicationContext context = createContext(
+                Map.of("OREF_URL_CURRENT", "http://mock.test/alert"), builder, createHistoryBuilder())) {
+            CurrentAlertResponse response = context.getBean(OrefAlertsService.class).getCurrentAlert();
+
+            server.verify();
+            assertEquals(new CurrentAlertResponse(true,
+                    new CurrentAlert("1", "1", "t", List.of("אשדוד"), "d")), response);
+        }
+    }
+
+    @Test
+    void getHistory_urlSetByEnvironmentVariable_callsThatUrl() throws URISyntaxException {
+        RestClient.Builder historyBuilder = createHistoryBuilder();
+        MockRestServiceServer server = MockRestServiceServer.createServer(historyBuilder);
+        server.expect(ExpectedCount.once(), requestTo("http://mock.test/history"))
+                .andRespond(withStatus(HttpStatus.OK)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("[{\"alertDate\":\"2024-07-03\",\"title\":\"t\",\"data\":\"אשדוד\",\"category\":1}]"));
+
+        try (AnnotationConfigApplicationContext context = createContext(
+                Map.of("OREF_URL_HISTORY", "http://mock.test/history"), createCurrentBuilder(), historyBuilder)) {
+            HistoryResponse response = context.getBean(OrefAlertsService.class).getHistory();
+
+            server.verify();
+            assertEquals(new HistoryResponse(List.of(new HistoryItem("2024-07-03", "t", "אשדוד", 1))), response);
+        }
+    }
+
+    /** The service wired by Spring, with the given variables as the system environment. */
+    private AnnotationConfigApplicationContext createContext(Map<String, Object> env,
+                                                             RestClient.Builder currentBuilder,
+                                                             RestClient.Builder historyBuilder) {
+        AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
+        String name = StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME;
+        context.getEnvironment().getPropertySources().replace(name, new SystemEnvironmentPropertySource(name, env));
+        context.registerBean("restClientBuilder", RestClient.Builder.class, () -> currentBuilder);
+        context.registerBean("restClientHistoryBuilder", RestClient.Builder.class, () -> historyBuilder);
+        context.register(OrefAlertsService.class);
+        context.refresh();
+        return context;
     }
 }

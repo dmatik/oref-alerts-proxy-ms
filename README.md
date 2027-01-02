@@ -54,6 +54,14 @@ CURRENT_ALERT_TEST_MODE_LOC: "אשדוד"
 
 HISTORY_TEST_MODE: "TRUE"
 ```
+#### To use a mock server instead of Oref
+```yaml
+OREF_URL_CURRENT: "http://[MOCK_IP]:[PORT]/oref_alerts/alert"
+OREF_URL_HISTORY: "http://[MOCK_IP]:[PORT]/oref_alerts/history"
+```
+Each variable is a full URL and can be set on its own. When it is not set, the real Oref URL is used. To go back to Oref, remove the variable rather than leaving it empty.
+
+Test Mode takes precedence over these URLs. A mock that can't be reached looks like "no alert"; set the logger level to `DEBUG` to see the reason.
 
 
 ### JSON Response Examples

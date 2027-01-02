@@ -33,12 +33,7 @@ public class OrefAlertsService {
     private RestClient.Builder restClientHistoryBuilder;
 
     static final String URL_CURRENT_ALERT = "https://www.oref.org.il/warningMessages/alert/Alerts.json";
-    static final String URL_CURRENT_ALERT_MOCK = "http://10.0.0.30:48080/oref_alerts/alert";
-    //static final String URL_HISTORY = "https://www.oref.org.il//Shared/Ajax/GetAlarmsHistory.aspx?lang=he&mode=1";
     static final String URL_HISTORY = "https://www.oref.org.il/warningMessages/alert/History/AlertsHistory.json";
-    static final String URL_HISTORY_MOCK = "http://10.0.0.30:48080/oref_alerts/history";
-    static final String URL_CURRENT_ALERT_MOCK_WRONG = "http://10.0.0.30:48080/gen_json";
-    static final String URL_CURRENT_ALERT_MOCK_BAD_JSON = "http://10.0.0.30:48080/bad_json";
 
     @Value("${oref.url.current:" + URL_CURRENT_ALERT + "}")
     private String currentAlertUrl = URL_CURRENT_ALERT;
@@ -95,23 +90,6 @@ public class OrefAlertsService {
         response = new CurrentAlertResponse(false, new CurrentAlert("","","", null,""));
 
         URI url = new URI(currentAlertUrl);
-
-        // Check ENV VAR for Mock
-        String currentAlertMockEnv = envProvider.apply("CURRENT_ALERT_MOCK");
-        if (null != currentAlertMockEnv) {
-            if ( currentAlertMockEnv.equals("TRUE") || currentAlertMockEnv.equals("true") ) {
-                url = new URI(URL_CURRENT_ALERT_MOCK);
-                log.info("Current Alert: Calling positive MOCK service");
-            }
-            if ( currentAlertMockEnv.equals("WRONG") || currentAlertMockEnv.equals("wrong") ) {
-                url = new URI(URL_CURRENT_ALERT_MOCK_WRONG);
-                log.info("Current Alert: Calling negative MOCK service with wrong JSON structure");
-            }
-            if ( currentAlertMockEnv.equals("BAD") || currentAlertMockEnv.equals("bad") ) {
-                url = new URI(URL_CURRENT_ALERT_MOCK_BAD_JSON);
-                log.info("Current Alert: Calling negative MOCK service with bad JSON");
-            }
-        }
 
         // Pikud HaOref call
         CurrentAlert current;
@@ -185,15 +163,6 @@ public class OrefAlertsService {
         response = new HistoryResponse(List.of());
 
         URI url = new URI(historyUrl);
-
-        // Check ENV VAR for Mock
-        String historyMockEnv = envProvider.apply("HISTORY_MOCK");
-        if (null != historyMockEnv) {
-            if (historyMockEnv.equals("TRUE") || historyMockEnv.equals("true")) {
-                url = new URI(URL_HISTORY_MOCK);
-                log.info("History: Calling positive MOCK service");
-            }
-        }
 
         // Pikud HaOref call
         HistoryItem[] historyItems;

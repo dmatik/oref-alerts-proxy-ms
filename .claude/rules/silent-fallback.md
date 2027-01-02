@@ -25,7 +25,7 @@ The decision covers unusable upstream answers only. These remain real defects:
 
 - A valid Oref alert that is dropped, altered or reported as `alert: false`.
 - An upstream failure that escapes as a 5xx or a different body, which breaks the table above.
-- `alert: true` when Oref sent no alert (outside test and mock modes).
+- `alert: true` when Oref sent no alert (outside test modes).
 
 ## Timeouts
 
